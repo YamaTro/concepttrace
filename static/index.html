@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConceptTrace</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/cytoscape.min.js"></script>
+  <script defer src="/static/app.js"></script>
+</head>
+<body>
+  <header class="page-header">
+    <div class="page-width">
+      <div class="header-top">
+        <div class="identity">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <h1>ConceptTrace</h1>
+        </div>
+        <button class="plain-button" id="reset" type="button">Reset Demo Data</button>
+      </div>
+      <div class="introduction">
+        <p class="pitch">Trace wrong answers to the concepts worth mastering next.</p>
+        <p class="local-note"><span aria-hidden="true"></span>No server. No API key. One .rl file.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-width">
+    <p class="notice" id="notice" role="status" hidden></p>
+    <div class="workspace">
+      <section class="card graph-card" aria-labelledby="graph-title">
+        <div class="graph-heading">
+          <div>
+            <h2 id="graph-title">Knowledge graph</h2>
+            <p class="muted" id="graph-counts">Loading the Relate file…</p>
+          </div>
+          <div class="graph-actions">
+            <button class="plain-button compact" id="graph-scope" type="button" aria-pressed="false">Full graph</button>
+            <button class="plain-button compact" id="graph-fit" type="button" title="Fit graph to view">Fit view</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <div id="graph" aria-label="Interactive prerequisite graph. Concept selection is also available in the concept detail panel."></div>
+          <p id="graph-caption">Arrows point to prerequisites</p>
+        </div>
+        <div class="graph-legend" aria-label="Graph colors">
+          <span><i class="math"></i>Math</span>
+          <span><i class="physics"></i>Physics</span>
+          <span><i class="ready"></i>Mastered / unlocked</span>
+          <span><i class="locked"></i>Locked</span>
+          <span><i class="cause"></i>Root cause</span>
+          <span><i class="mistake"></i>Misconception</span>
+        </div>
+      </section>
+
+      <aside class="study-column" aria-label="Diagnosis and study plan">
+        <section class="card panel" aria-labelledby="diagnosis-title">
+          <div class="panel-heading">
+            <h2 id="diagnosis-title">Root-cause diagnosis</h2>
+            <span class="selection-count" id="selection-count"></span>
+          </div>
+          <fieldset>
+            <legend>Failed problems</legend>
+            <div id="failures" class="failures"><p class="muted">Loading failed problems…</p></div>
+          </fieldset>
+          <button class="primary-button" id="diagnose" type="button" disabled>Diagnose selected problems <span aria-hidden="true">↗</span></button>
+          <div id="diagnosis" hidden></div>
+        </section>
+
+        <section class="card panel" aria-labelledby="plan-title">
+          <h2 id="plan-title">Highest-ROI study plan</h2>
+          <p class="muted panel-copy">Top five by immediate unlocks, in prerequisite order.</p>
+          <ol id="plan" class="plan"><li>Calculating unlocks…</li></ol>
+        </section>
+
+        <section class="card panel" aria-labelledby="detail-title">
+          <h2 id="detail-title">Concept detail</h2>
+          <label class="concept-label" for="concept-picker">Select a concept</label>
+          <select id="concept-picker"><option value="">Choose a concept</option></select>
+          <div id="detail"><p class="muted panel-copy">Select a concept in the graph or study plan to update mastery.</p></div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="page-footer">
+      <h2>Inspect the same Relate file</h2>
+      <div><strong>Read-only MCP</strong><code>relate serve --mcp stdio --database data/exam_graph.rl --read-only</code></div>
+      <div><strong>CLI inspection</strong><code>relate --database data/exam_graph.rl --read-only "MATCH (n) RETURN labels(n)[0] AS label, count(n) AS count"</code></div>
+    </footer>
+  </main>
+
+  <section class="inspector" aria-labelledby="inspector-title">
+    <div class="page-width">
+      <div class="inspector-toolbar">
+        <div class="inspector-title">
+          <span class="terminal-mark" aria-hidden="true">&gt;_</span>
+          <h2 id="inspector-title">Live Cypher Inspector</h2>
+        </div>
+        <label class="query-picker">Query <select id="query-history" aria-label="Executed Cypher query"></select></label>
+        <p id="query-metrics" class="query-metrics">Awaiting queries</p>
+      </div>
+      <div class="query-body">
+        <pre id="query-text" tabindex="0">Cypher statements appear here as they run.</pre>
+        <pre id="query-params" tabindex="0" hidden></pre>
+      </div>
+    </div>
+  </section>
+</body>
+</html>

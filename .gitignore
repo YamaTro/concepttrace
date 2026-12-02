@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.py[cod]
+data/seed-*/
+data/*.rl-*
+data/*.rl.*
