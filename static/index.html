@@ -85,8 +85,8 @@
 
     <footer class="page-footer">
       <h2>Inspect the same Relate file</h2>
-      <div><strong>Read-only MCP</strong><code>relate serve --mcp stdio --database data/exam_graph.rl --read-only</code></div>
-      <div><strong>CLI inspection</strong><code>relate --database data/exam_graph.rl --read-only "MATCH (n) RETURN labels(n)[0] AS label, count(n) AS count"</code></div>
+      <div><strong>Python inspector</strong><code>python scripts/inspect_rl.py</code></div>
+      <div><strong>Standard Relate store</strong><span>data/exam_graph.rl is a standard Relate file — the official Relate CLI and MCP tools can open it too (see the Relate documentation).</span></div>
     </footer>
   </main>
 
