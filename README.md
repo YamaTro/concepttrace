@@ -2,6 +2,10 @@
 
 ConceptTrace turns a student's Math × Physics knowledge into a portable Relate graph. Select wrong answers, trace them to shared prerequisite gaps, and see which concept would open the most study material if you mastered it. Changes live in one local file, `data/exam_graph.rl`.
 
+![ConceptTrace diagnosis: seven failed Physics problems converge on Trig Composition, with the 4-hop evidence path highlighted and the executed Cypher shown in the Live Cypher Inspector](docs/diagnosis.png)
+
+*Diagnosis in the running app: **Trig Composition** explains 4 of 7 failed Physics problems; the red path is the 4-hop evidence chain, and the inspector shows the actual Cypher Relate executed (3.226 ms, 8 rows).*
+
 ## Quick start
 
 From this directory with Python 3.11 or later:
@@ -49,6 +53,36 @@ The study plan counts **immediate** unlocks. Relate finds every unmastered prere
 
 `REQUIRES` points from a concept to a prerequisite, including from Physics into Math. `TESTS` points from a problem to each concept it tests. `TRIGGERS_MISTAKE` points from a misconception to the concept where that error arises. The demo contains fictional study progress and no personal data.
 
+## Graph schema and core queries
+
+```text
+(:Problem)-[:TESTS]->(:Concept)-[:REQUIRES]->(:Concept)
+(:Misconception)-[:TRIGGERS_MISTAKE]->(:Concept)
+```
+
+Diagnosis is one variable-length Cypher traversal. It walks from each failed problem through the concept it tests and up to five prerequisite edges, then ranks unmastered prerequisites by how many distinct failed problems reach them:
+
+```cypher
+MATCH path = (p:Problem)-[:TESTS]->(:Concept)-[:REQUIRES*1..5]->(prereq:Concept)
+WHERE p.id IN $problem_ids AND p.attempted = true AND p.correct = false
+  AND prereq.mastered = false
+WITH prereq, p, collect([node IN nodes(path) | node.id]) AS paths
+RETURN prereq.id AS id, prereq.name AS name, prereq.subject AS subject,
+       count(p) AS coverage,
+       collect({problem_id: p.id, problem_title: p.title, paths: paths}) AS evidence
+ORDER BY coverage DESC, name
+```
+
+The study plan is built from the full prerequisite closure — every concept a target depends on, directly or transitively:
+
+```cypher
+MATCH (dependent:Concept)-[:REQUIRES*1..]->(required:Concept)
+RETURN DISTINCT dependent.id AS concept, required.id AS required
+ORDER BY concept, required
+```
+
+A concept counts toward a candidate's unlock total when that candidate is the only unmastered prerequisite left in its closure (the app combines this closure query with the matching problem query). Both queries run against the same `.rl` file the browser app uses, in milliseconds.
+
 ## Inspect or connect the file
 
 The Python inspector opens the shipped file read-only and prints label and relationship counts and three sample Cypher results:
@@ -57,10 +91,29 @@ The Python inspector opens the shipped file read-only and prints label and relat
 python scripts/inspect_rl.py
 ```
 
+Sample output against the shipped file:
+
+```text
+data/exam_graph.rl
+Nodes (110)
+  Concept: 45
+  Misconception: 15
+  Problem: 50
+Relationships (146)
+  REQUIRES: 64
+  TESTS: 67
+  TRIGGERS_MISTAKE: 15
+
+Sample 2
+MATCH path = (:Problem {id: 'p02'})-[:TESTS]->(:Concept)-[:REQUIRES*1..5]->(:Concept {id: 'trig-composition'})
+RETURN [node IN nodes(path) | coalesce(node.title, node.name)] AS evidence
+  {'evidence': ['Locate the nodes of a standing wave', 'Standing Waves', 'Wave Superposition', 'Traveling-Wave Phase', 'Trig Composition']}
+```
+
 The store is a standard Relate file, so the official [Relate CLI and MCP tools](https://relatedb.ai/docs/) can also open it — see the official documentation for the current commands. The Python inspector above is the verified inspection path for this repository; CLI and MCP execution were not part of the verified checks (the build environment could not download the CLI installer). See [BUILD_LOG.md](BUILD_LOG.md) for what was and was not verified.
 
 ## License and AI use
 
 ConceptTrace is MIT-licensed. The vendored [Cytoscape.js 3.33.1 distribution](https://github.com/cdnjs/cdnjs/blob/master/ajax/libs/cytoscape/3.33.1/cytoscape.min.js) carries its upstream MIT notice. The app requires no API key and has no paid dependencies.
 
-The project used Codex CLI for implementation and the Neon consultation NEON-20261202-RELATE-IDEA-01 for idea selection. The app code and graph data were exercised with the real Relate engine. [BUILD_LOG.md](BUILD_LOG.md) records which checks ran and where the environment limited verification.
+This project was built with AI assistance, disclosed here in full. An AI consultant (Gemini) helped select the project concept and audit the verification plan. Codex (OpenAI) wrote the initial implementation from a written specification. Muse (Meta) coordinated the project and independently verified the finished app — fresh-install, real-server, and real-browser tests against the real Relate engine, recorded in [BUILD_LOG.md](BUILD_LOG.md). The demo video's narration was generated with an AI text-to-speech voice. The design decisions, verification, and final submission are the author's.

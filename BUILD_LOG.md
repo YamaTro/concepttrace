@@ -101,3 +101,16 @@ The scan returned exit 1 with no matches. The UI copy, descriptions, documentati
 The app uses the stack specified in the brief. An immediate unlock counts when the candidate is the target's sole remaining unmastered prerequisite in Relate's transitive closure. Problems also count their directly tested concepts as requirements. The app selects five candidates by unlock count and sorts that selection in prerequisite order. The study view shows the active branches and available practice. **Full graph** shows all 110 nodes.
 
 The sandbox prevented verification over a listening localhost socket and prevented installation of the standalone CLI. Fresh dependency installation used cached wheels, and app behavior was verified through the actual ASGI routes and a DOM harness. The shipped store was reset before the local commit.
+
+## Independent verification update (December 6, 2026)
+
+The two FAIL items above were limitations of the December 2 build sandbox, not of the app. On December 6, 2026 the finished app was verified independently (by the project coordinator, on an isolated copy of this repository, with the original store's checksum confirmed unchanged before and after):
+
+- **Fresh online install: PASS.** A new virtual environment installed `requirements.txt` directly from PyPI (`relate-db==1.5.0`, `fastapi==0.165.0`, `uvicorn==0.55.0`); `pip check` reported no broken requirements.
+- **Real localhost server: PASS.** Uvicorn served the app on 127.0.0.1:8000; `GET /` and all static assets returned 200, and `/api/health`, `/api/graph`, and `/api/roi` returned the expected data (110 nodes, 146 relationships).
+- **Diagnosis: PASS.** For the seven seeded failed problems, Trig Composition ranked first (coverage 4) and Substitution Integration second (coverage 3), with the 4-edge evidence path for the standing-wave problem reproduced exactly.
+- **Real browser flow: PASS.** In headless Chromium (Playwright, 1280×720) the graph canvas rendered, the counts line read "45 concepts · 50 problems · 15 misconceptions", diagnosis ran from the UI, and the Mastered toggle worked from the UI — with 0 console errors, 0 page errors, 0 HTTP 4xx/5xx responses, and 0 requests to anything other than 127.0.0.1.
+- **Genuine restart persistence: PASS.** The server process was fully stopped (port confirmed free) and restarted; the mastered state set before the restart was loaded back from the `.rl` file. Reset restored the seeded state.
+- **Read-only inspection: PASS.** `python scripts/inspect_rl.py` reproduced the node/relationship counts and sample query results above.
+
+Still not executed: the standalone Relate CLI and MCP server (the CLI installer download remains unavailable in this environment). The README describes them as standard Relate tooling that can open the same file; the Python inspector is the verified inspection path.
